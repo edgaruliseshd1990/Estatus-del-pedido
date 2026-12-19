@@ -1,0 +1,40 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Estatus de tu pedido · MyOwnMusic and Gifts</title>
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:linear-gradient(180deg,#3b0a6d,#1a0533);color:#fff;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box}
+.card{max-width:460px;width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);border-radius:20px;padding:28px;box-sizing:border-box}
+h1{font-size:24px;margin:0 0 6px;text-align:center}
+p.sub{text-align:center;color:#e8ddff;margin:0 0 20px}
+input{width:100%;padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.3);color:#fff;font-size:18px;text-align:center;box-sizing:border-box}
+button{width:100%;padding:14px;margin-top:12px;border:0;border-radius:12px;background:linear-gradient(90deg,#ff2e9e,#ffb020);color:#fff;font-size:17px;font-weight:700;cursor:pointer}
+#res{margin-top:22px;display:none}
+.step{display:flex;gap:12px;align-items:flex-start;margin:14px 0;opacity:.35}
+.step.on{opacity:1}
+.dot{width:26px;height:26px;border-radius:50%;background:#444;flex:none;display:flex;align-items:center;justify-content:center;font-size:14px}
+.step.on .dot{background:#22d3ee;color:#062a33;font-weight:800}
+.step b{display:block}
+.step span{color:#e8ddff;font-size:14px}
+.foot{text-align:center;margin-top:22px;color:#e8ddff;font-size:14px}
+a{color:#7ee7ff}
+</style></head><body>
+<div class="card">
+<h1>🎵 Estatus de tu pedido</h1>
+<p class="sub">Escribe tu folio y mira en qué etapa va tu canción.</p>
+<input id="folio" inputmode="numeric" placeholder="Ejemplo: 201">
+<button onclick="buscar()">Consultar</button>
+<div id="res"></div>
+<p class="foot">¿Dudas? WhatsApp <a href="https://wa.me/523221914391">322-191-43-91</a><br>hola@myownmusicandgifts.com</p>
+</div>
+<script>
+let pedidos={};
+fetch('pedidos.json').then(r=>r.json()).then(d=>pedidos=d);
+const etapas=[["Pedido recibido","Tenemos tus datos completos"],["En producción","Estamos creando tu canción"],["Revisión final","Últimos ajustes de calidad"],["Lista para entrega","Te avisamos por WhatsApp"]];
+function buscar(){
+ const f=document.getElementById('folio').value.trim(),r=document.getElementById('res');
+ const p=pedidos[f];
+ if(!p){r.style.display='block';r.innerHTML='<p style="text-align:center">No encontramos ese folio. Revisa el número o escríbenos por WhatsApp.</p>';return;}
+ let h='<p style="text-align:center"><b>'+p.nombre+'</b><br><span style="color:#ffd166">'+p.fecha+'</span></p>';
+ etapas.forEach((e,i)=>{h+='<div class="step '+(i<=p.etapa?'on':'')+'"><div class="dot">'+(i<p.etapa?'✓':i+1)+'</div><div><b>'+e[0]+'</b><span>'+e[1]+'</span></div></div>';});
+ r.style.display='block';r.innerHTML=h;
+}
+</script></body></html>
