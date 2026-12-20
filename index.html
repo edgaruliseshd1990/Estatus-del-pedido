@@ -26,15 +26,35 @@ a{color:#7ee7ff}
 <p class="foot">¿Dudas? WhatsApp <a href="https://wa.me/523221914391">322-191-43-91</a><br><a href="mailto:hola@myownmusicandgifts.com">hola@myownmusicandgifts.com</a></p>
 </div>
 <script>
-let pedidos={};
-fetch('pedidos.json').then(r=>r.json()).then(d=>pedidos=d);
+// Al autorizar el Apps Script, pegar aquí su URL /exec (ver AUTOMATIZACION.md)
+const API_URL = "https://script.google.com/macros/s/AKfycbw5ApbTYqxV8_W9rCfnGJDrD4Phf_NovHYnfJyGai0sbyeQe9zZlIDrdUSaLNgHChm5/exec";
 const etapas=[["Pedido recibido","Tenemos tus datos completos"],["En producción","Estamos creando tu canción"],["Revisión final","Últimos ajustes de calidad"],["Lista para entrega","Te avisamos por WhatsApp"]];
-function buscar(){
- const f=document.getElementById('folio').value.trim(),r=document.getElementById('res');
- const p=pedidos[f];
- if(!p){r.style.display='block';r.innerHTML='<p style="text-align:center">No encontramos ese folio. Revisa el número o escríbenos por WhatsApp.</p>';return;}
- let h='<p style="text-align:center"><b>'+p.nombre+'</b><br><span style="color:#ffd166">'+p.fecha+'</span></p>';
- etapas.forEach((e,i)=>{h+='<div class="step '+(i<=p.etapa?'on':'')+'"><div class="dot">'+(i<p.etapa?'✓':i+1)+'</div><div><b>'+e[0]+'</b><span>'+e[1]+'</span></div></div>';});
- r.style.display='block';r.innerHTML=h;
+function pintar(p){
+ const r=document.getElementById('res');
+ let html='<p style="text-align:center"><b>'+p.nombre+'</b><br><span style="color:#ffd166">'+(p.fecha||'')+'</span></p>';
+ etapas.forEach((e,i)=>{html+='<div class="step '+(i<=p.etapa?'on':'')+'"><div class="dot">'+(i<p.etapa?'✓':i+1)+'</div><div><b>'+e[0]+'</b><span>'+e[1]+'</span></div></div>';});
+ r.style.display='block';r.innerHTML=html;
 }
+function noEncontrado(){
+ const r=document.getElementById('res');
+ r.style.display='block';r.innerHTML='<p style="text-align:center">No encontramos ese folio. Revisa el número o escríbenos por WhatsApp.</p>';
+}
+async function buscar(){
+ const f=document.getElementById('folio').value.trim();
+ if(!/^\d+$/.test(f)){noEncontrado();return;}
+ try{
+   if(API_URL){
+     const resp=await fetch(API_URL+'?folio='+encodeURIComponent(f));
+     const d=await resp.json();
+     if(d.ok){pintar(d);return;}
+   }
+   const resp=await fetch('pedidos.json?v='+Date.now());
+   const pedidos=await resp.json();
+   if(pedidos[f]){pintar(pedidos[f]);return;}
+ }catch(e){}
+ noEncontrado();
+}
+const folioUrl=new URLSearchParams(location.search).get('folio');
+if(folioUrl){document.getElementById('folio').value=folioUrl;buscar();}
+document.getElementById('folio').addEventListener('keydown',e=>{if(e.key==='Enter')buscar();});
 </script></body></html>
