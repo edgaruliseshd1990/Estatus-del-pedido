@@ -29,10 +29,12 @@ a{color:#7ee7ff}
 // Al autorizar el Apps Script, pegar aquí su URL /exec (ver AUTOMATIZACION.md)
 const API_URL = "https://script.google.com/macros/s/AKfycbw5ApbTYqxV8_W9rCfnGJDrD4Phf_NovHYnfJyGai0sbyeQe9zZlIDrdUSaLNgHChm5/exec";
 const etapas=[["Pedido recibido","Tenemos tus datos completos"],["En producción","Estamos creando tu canción"],["Revisión final","Últimos ajustes de calidad"],["Lista para entrega","Te avisamos por WhatsApp"]];
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function pintar(p){
  const r=document.getElementById('res');
- let html='<p style="text-align:center"><b>'+p.nombre+'</b><br><span style="color:#ffd166">'+(p.fecha||'')+'</span></p>';
- etapas.forEach((e,i)=>{html+='<div class="step '+(i<=p.etapa?'on':'')+'"><div class="dot">'+(i<p.etapa?'✓':i+1)+'</div><div><b>'+e[0]+'</b><span>'+e[1]+'</span></div></div>';});
+ const etapa=Math.max(0,Math.min(3,parseInt(p.etapa,10)||0));
+ let html='<p style="text-align:center"><b>'+esc(p.nombre)+'</b><br><span style="color:#ffd166">'+esc(p.fecha||'')+'</span></p>';
+ etapas.forEach((e,i)=>{html+='<div class="step '+(i<=etapa?'on':'')+'"><div class="dot">'+(i<etapa?'✓':i+1)+'</div><div><b>'+e[0]+'</b><span>'+e[1]+'</span></div></div>';});
  r.style.display='block';r.innerHTML=html;
 }
 function noEncontrado(){
