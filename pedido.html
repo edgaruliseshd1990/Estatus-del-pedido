@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Tu pedido — MyOwnMusic and Gifts</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#16052e;color:#fff}
+.wrap{max-width:680px;margin:auto;padding:18px 16px 40px}
+.badge{display:inline-block;background:#ff2e9a;color:#fff;font-weight:800;border-radius:999px;padding:6px 12px;font-size:13px;letter-spacing:.04em}
+h1{font-size:30px;line-height:1.12;margin:14px 0 6px}.sub{color:#d9c8ff;margin:0 0 18px}
+.card{background:#fff;color:#17102b;border-radius:20px;padding:20px;margin:14px 0;box-shadow:0 12px 34px rgba(0,0,0,.28)}
+.card h2{margin:0 0 14px;font-size:20px;color:#5e17eb}
+.row{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid #eee5ff}
+.row:last-child{border-bottom:0}.k{color:#6b6285}.v{font-weight:700;text-align:right}
+.total{font-size:22px;color:#c2187a}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center;font-size:12px;color:#6b6285}
+.dot{width:34px;height:34px;border-radius:50%;background:#eee5ff;color:#5e17eb;font-weight:900;display:grid;place-items:center;margin:0 auto 6px}
+.done .dot{background:#5e17eb;color:#fff}.now .dot{background:#ff2e9a;color:#fff;box-shadow:0 0 0 6px #ffe0f0}
+.now{color:#17102b;font-weight:800}
+.btn{display:block;text-align:center;text-decoration:none;font-weight:900;border-radius:999px;padding:15px 18px;margin-top:12px;border:0;width:100%;font-size:16px;cursor:pointer}
+.primary{background:#ff2e9a;color:#fff}.mp{background:#009ee3;color:#fff}.ghost{background:#fff;color:#5e17eb;border:2px solid #5e17eb}.wa{background:#25d366;color:#063b1d}
+.note{color:#6b6285;font-size:14px;line-height:1.45}
+.accept{background:#f3edff;border:1px solid #d9c8ff;border-radius:14px;padding:14px;line-height:1.45}
+.clabe{font-size:22px;background:#f0f0f5;padding:14px;border-radius:12px;word-break:break-all;text-align:center;letter-spacing:.06em}
+footer{text-align:center;color:#d9c8ff;font-size:14px;line-height:1.6;margin-top:22px}
+footer a{color:#7ee7ff}
+@media print{body{background:#fff;color:#000}.no-print{display:none}.card{box-shadow:none;border:1px solid #ddd}.sub,footer{color:#444}}
+</style>
+</head>
+<body>
+<main class="wrap" id="app">
+<p class="sub">Cargando tu pedido…</p>
+</main>
+<script>
+// Al autorizar Edull los Apps Script, pegar aquí sus URL /exec.
+const API_URLS = { invitaciones: "", cancion: "" };
+const CLABE = "722969070967413778";
+const fmt = n => '$' + Number(n).toLocaleString('es-MX') + ' MXN';
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fecha = v => {
+  const d = new Date(v);
+  return isNaN(d) ? esc(v) : d.toLocaleDateString('es-MX', {day:'numeric', month:'long', year:'numeric'});
+};
+
+function noValido() {
+  document.getElementById('app').innerHTML =
+    '<h1>Enlace no válido</h1>' +
+    '<p class="sub">Este enlace privado no coincide con ningún pedido. Revisa que lo hayas abierto completo, tal como te lo enviamos por WhatsApp.</p>' +
+    '<section class="card"><p class="note">¿Necesitas ayuda con tu pedido?</p>' +
+    '<a class="btn wa" href="https://wa.me/523221914391?text=' + encodeURIComponent('Hola, no puedo abrir el enlace privado de mi pedido de invitación.') + '">Escríbenos por WhatsApp</a></section>' +
+    pie();
+}
+function pie() {
+  return '<footer>MyOwnMusic and Gifts<br>WhatsApp <a href="https://wa.me/523221914391">322-191-43-91</a> · Instagram @myownmusic_g<br>' +
+    '<a href="mailto:hola@myownmusicandgifts.com">hola@myownmusicandgifts.com</a></footer>';
+}
+
+function pintar(p, esDemo) {
+  const etapas = ['Recibido', 'En producción', 'Revisión', 'Lista'];
+  const etapa = Math.max(0, Math.min(3, parseInt(p.etapa, 10) || 0));
+  const extras = Array.isArray(p.extras) ? p.extras : [];
+  const lineas = '<div class="row"><span>' + esc(p.paquete) + '</span><span class="v">' + fmt(p.precioPaquete) + '</span></div>' +
+    extras.map(x => '<div class="row"><span>' + esc(x.nombre) + '</span><span class="v">+' + fmt(x.precio) + '</span></div>').join('');
+  const waExacto = 'https://wa.me/523221914391?text=' + encodeURIComponent(
+    'Hola, quiero pagar con tarjeta el anticipo de mi pedido folio ' + p.folio + ' por ' + fmt(p.anticipo) + '. ¿Me envías mi enlace de pago exacto?');
+  const tarjeta = p.mpTotal
+    ? '<p class="note">Con tarjeta puedes pagar el <strong>total de ' + fmt(p.total) + '</strong> en un solo pago con Mercado Pago. ' +
+      'Si prefieres pagar solo el anticipo de ' + fmt(p.anticipo) + ' con tarjeta, pídenos tu enlace exacto por WhatsApp.</p>' +
+      '<a class="btn mp" href="' + esc(p.mpTotal) + '">Pagar total ' + fmt(p.total) + ' con tarjeta / Mercado Pago</a>' +
+      '<a class="btn wa" href="' + waExacto + '">Pedir enlace de anticipo por WhatsApp</a>'
+    : '<p class="note">Para pagar tu anticipo de <strong>' + fmt(p.anticipo) + '</strong> con tarjeta, pídenos tu enlace exacto por WhatsApp y te lo enviamos para ese monto.</p>' +
+      '<a class="btn wa" href="' + waExacto + '">Pedir enlace de pago por WhatsApp</a>';
+
+  document.getElementById('app').innerHTML =
+    (esDemo ? '<span class="badge">PRUEBA · DATOS FICTICIOS</span>' : '<span class="badge">ENLACE PRIVADO DE TU PEDIDO</span>') +
+    '<h1>¡Hola! 🎵</h1>' +
+    '<p class="sub">Este es el resumen privado de tu contratación con <strong>MyOwnMusic and Gifts</strong>.</p>' +
+
+    '<section class="card"><h2>Tu pedido</h2>' +
+    '<div class="row"><span class="k">Folio</span><span class="v">' + esc(p.folio) + '</span></div>' +
+    '<div class="row"><span class="k">Festejado</span><span class="v">' + esc(p.festejado) + (p.edad ? ' · ' + esc(p.edad) + ' años' : '') + '</span></div>' +
+    (p.whatsapp ? '<div class="row"><span class="k">Tu WhatsApp</span><span class="v">' + esc(p.whatsapp) + '</span></div>' : '') +
+    '<div class="row"><span class="k">Fecha del evento</span><span class="v">' + esc(p.fechaEvento) + (p.horaEvento ? ' · ' + esc(p.horaEvento) : '') + '</span></div>' +
+    '<div class="row"><span class="k">Fecha de contratación</span><span class="v">' + fecha(p.contratacion) + '</span></div></section>' +
+
+    '<section class="card"><h2>Paquete contratado</h2>' + lineas +
+    '<div class="row"><span class="k">Anticipo 50%</span><span class="v">' + fmt(p.anticipo) + '</span></div>' +
+    '<div class="row"><span class="k">Saldo contra entrega</span><span class="v">' + fmt(p.saldo) + '</span></div>' +
+    '<div class="row"><span><strong>Total</strong></span><span class="v total">' + fmt(p.total) + '</span></div>' +
+    '<p class="note">' + (p.tipo === 'otras' ? 'Galería incluida según tu paquete. Incluye 2 rondas de ajustes.' : 'Cumpleaños incluye una foto del festejado, sin galería; la galería es extra. Incluye 2 rondas de ajustes.') + '</p></section>' +
+
+    '<section class="card"><h2>Estatus</h2><div class="steps">' +
+    etapas.map((e, i) => '<div class="' + (i < etapa ? 'done' : i === etapa ? 'now' : '') + '">' +
+      '<div class="dot">' + (i < etapa ? '✓' : i + 1) + '</div>' + e + '</div>').join('') +
+    '</div><p class="note">Entrega estimada: <strong>' + esc(p.fechaEstimada || 'Te confirmamos la fecha por WhatsApp') + '</strong>. Te avisaremos por WhatsApp cuando esté lista para revisión.</p></section>' +
+
+    '<section class="card"><h2>Contrato y aceptación</h2>' +
+    '<div class="accept">✅ Aceptaste el <strong>aviso de privacidad</strong> y el <strong>contrato de invitaciones digitales</strong> el ' +
+    fecha(p.aceptacion) + ' al enviar tu formulario.</div>' +
+    '<a class="btn ghost" href="https://ejemplos.myownmusicandgifts.com/contrato-invitaciones.html">Ver contrato completo</a>' +
+    '<button class="btn ghost no-print" onclick="window.print()">Descargar / imprimir resumen en PDF</button></section>' +
+
+    '<section class="card no-print"><h2>Pago de tu anticipo</h2>' +
+    '<p class="note"><strong>● Transferencia SPEI — recomendada.</strong> Desde tu banca en línea, sin comisión. Monto exacto: <strong>' + fmt(p.anticipo) + '</strong></p>' +
+    '<div class="clabe" id="clabe" aria-label="CLABE oculta">•••• •••• •••• ••••</div>' +
+    '<button class="btn primary" id="copiar">Copiar CLABE</button>' +
+    '<button class="btn ghost" id="mostrar">Mostrar CLABE</button>' +
+    '<p class="note">Envía tu comprobante por WhatsApp 322-191-43-91 indicando tu folio ' + esc(p.folio) + '.</p>' +
+    '<p class="note"><strong>○ Tarjeta / Mercado Pago</strong></p>' + tarjeta +
+    '<a class="btn wa" href="https://wa.me/523221914391?text=' + encodeURIComponent('Hola, tengo una duda de mi pedido folio ' + p.folio) + '">Dudas por WhatsApp</a></section>' +
+    pie();
+
+  document.getElementById('copiar').onclick = function () {
+    navigator.clipboard.writeText(CLABE).then(() => this.textContent = '¡CLABE copiada!');
+  };
+  document.getElementById('mostrar').onclick = function () {
+    const c = document.getElementById('clabe');
+    const mostrar = c.textContent.includes('•');
+    c.textContent = mostrar ? CLABE : '•••• •••• •••• ••••';
+    this.textContent = mostrar ? 'Ocultar CLABE' : 'Mostrar CLABE';
+  };
+}
+
+function pintarCancion(p, esDemo) {
+  const etapas = ['Recibido', 'En producción', 'Revisión', 'Lista'];
+  const etapa = Math.max(0, Math.min(3, parseInt(p.etapa, 10) || 0));
+  document.getElementById('app').innerHTML =
+    (esDemo ? '<span class="badge">PRUEBA · DATOS FICTICIOS</span>' : '<span class="badge">ENLACE PRIVADO DE TU PEDIDO</span>') +
+    '<h1>¡Hola! 🎵</h1>' +
+    '<p class="sub">Este es el resumen privado de tu canción personalizada con <strong>MyOwnMusic and Gifts</strong>.</p>' +
+    '<section class="card"><h2>Tu pedido</h2>' +
+    '<div class="row"><span class="k">Folio</span><span class="v">' + esc(p.folio) + '</span></div>' +
+    (p.nombre ? '<div class="row"><span class="k">Canción para</span><span class="v">' + esc(p.nombre) + '</span></div>' : '') +
+    (p.ocasion ? '<div class="row"><span class="k">Ocasión</span><span class="v">' + esc(p.ocasion) + '</span></div>' : '') +
+    (p.whatsapp ? '<div class="row"><span class="k">Tu WhatsApp</span><span class="v">' + esc(p.whatsapp) + '</span></div>' : '') +
+    '<div class="row"><span>Canción 100% personalizada</span><span class="v total">' + fmt(p.total) + '</span></div>' +
+    '<p class="note"><strong>Sin anticipo.</strong> Primero te enviamos una muestra por WhatsApp; al aprobarla pagas ' + fmt(p.total) + ' contra entrega.</p></section>' +
+    '<section class="card"><h2>Estatus</h2><div class="steps">' +
+    etapas.map((e, i) => '<div class="' + (i < etapa ? 'done' : i === etapa ? 'now' : '') + '">' +
+      '<div class="dot">' + (i < etapa ? '✓' : i + 1) + '</div>' + e + '</div>').join('') +
+    '</div><p class="note">Entrega estimada: <strong>' + esc(p.fechaEstimada || 'Te confirmamos la fecha por WhatsApp') + '</strong>.</p></section>' +
+    '<section class="card"><h2>Contrato y aceptación</h2>' +
+    '<div class="accept">✅ Aceptaste el <strong>aviso de privacidad</strong> y el <strong>contrato de audio</strong> el ' +
+    fecha(p.aceptacion) + ' al enviar tu formulario.</div>' +
+    '<a class="btn ghost" href="https://ejemplos.myownmusicandgifts.com/contrato-audio.html">Ver contrato completo</a>' +
+    '<button class="btn ghost no-print" onclick="window.print()">Descargar / imprimir resumen en PDF</button></section>' +
+    '<section class="card no-print"><h2>Pago al aprobar tu muestra</h2>' +
+    '<p class="note"><strong>● Transferencia SPEI — recomendada.</strong> Sin comisión. Monto exacto: <strong>' + fmt(p.total) + '</strong></p>' +
+    '<div class="clabe" id="clabe" aria-label="CLABE oculta">•••• •••• •••• ••••</div>' +
+    '<button class="btn primary" id="copiar">Copiar CLABE</button>' +
+    '<button class="btn ghost" id="mostrar">Mostrar CLABE</button>' +
+    '<p class="note">Envía tu comprobante por WhatsApp 322-191-43-91 indicando tu folio ' + esc(p.folio) + '.</p>' +
+    '<p class="note"><strong>○ Tarjeta / Mercado Pago</strong></p>' +
+    '<a class="btn mp" href="' + esc(p.mpTotal) + '">Pagar ' + fmt(p.total) + ' con tarjeta / Mercado Pago</a>' +
+    '<a class="btn wa" href="https://wa.me/523221914391?text=' + encodeURIComponent('Hola, tengo una duda de mi pedido folio ' + p.folio) + '">Dudas por WhatsApp</a></section>' +
+    pie();
+  document.getElementById('copiar').onclick = function () {
+    navigator.clipboard.writeText(CLABE).then(() => this.textContent = '¡CLABE copiada!');
+  };
+  document.getElementById('mostrar').onclick = function () {
+    const c = document.getElementById('clabe');
+    const mostrar = c.textContent.includes('•');
+    c.textContent = mostrar ? CLABE : '•••• •••• •••• ••••';
+    this.textContent = mostrar ? 'Ocultar CLABE' : 'Mostrar CLABE';
+  };
+}
+
+async function iniciar() {
+  const q = new URLSearchParams(location.search);
+  if (q.get('demo') === 'boda') {
+    pintar({
+      folio: 401, tipo: 'otras', festejado: 'Marisela y Christian (ejemplo)', edad: '', whatsapp: '322 ••• ••91',
+      fechaEvento: '21 de diciembre de 2026', horaEvento: '12:00 pm',
+      paquete: 'Invitación boda/XV — Completa web con canción y galería de 6 fotos', precioPaquete: 799,
+      extras: [{nombre: 'Cuenta regresiva', precio: 50}, {nombre: 'Video del cliente (30 a 60 segundos)', precio: 100}],
+      total: 949, anticipo: 475, saldo: 474, etapa: 1,
+      fechaEstimada: 'Te confirmamos la fecha por WhatsApp',
+      contratacion: new Date().toISOString(), aceptacion: new Date().toISOString(), mpTotal: ''
+    }, true);
+    return;
+  }
+  if (q.get('demo') === 'cancion') {
+    pintarCancion({
+      folio: 205, nombre: 'Sofía (ejemplo)', ocasion: 'Cumpleaños', whatsapp: '322 ••• ••91',
+      total: 150, etapa: 1, fechaEstimada: 'Te confirmamos la fecha por WhatsApp',
+      aceptacion: new Date().toISOString(), mpTotal: 'https://mpago.la/1sokaHe'
+    }, true);
+    return;
+  }
+  if (q.get('demo') === '1' || q.get('demo') === 'cumple') {
+    pintar({
+      folio: 301, festejado: 'Sofía (ejemplo)', edad: '6', whatsapp: '322 ••• ••91',
+      fechaEvento: '14 de febrero de 2027', horaEvento: '5:00 pm',
+      paquete: 'Invitación cumpleaños — Completa web + canción', precioPaquete: 350,
+      extras: [{nombre: 'Cuenta regresiva', precio: 50}],
+      total: 400, anticipo: 200, saldo: 200, etapa: 1,
+      fechaEstimada: 'Te confirmamos la fecha por WhatsApp',
+      contratacion: new Date().toISOString(), aceptacion: new Date().toISOString(), mpTotal: ''
+    }, true);
+    return;
+  }
+  const folio = q.get('folio') || '', clave = q.get('clave') || '';
+  const esCancion = q.get('tipo') === 'cancion';
+  const api = esCancion ? API_URLS.cancion : API_URLS.invitaciones;
+  if (!api || !/^\d+$/.test(folio) || clave.length < 32) { noValido(); return; }
+  try {
+    const resp = await fetch(api + '?folio=' + encodeURIComponent(folio) + '&clave=' + encodeURIComponent(clave));
+    const d = await resp.json();
+    if (d.ok) { esCancion ? pintarCancion(d, false) : pintar(d, false); return; }
+  } catch (e) {}
+  noValido();
+}
+iniciar();
+</script>
+</body>
+</html>
