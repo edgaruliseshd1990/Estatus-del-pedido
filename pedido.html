@@ -71,6 +71,8 @@ function pie() {
 
 function botonesPago(p) {
   const aprobado = p.pagoEstado === 'approved';
+  if (['refunded','cancelled','charged_back'].includes(p.pagoEstado))
+    return '<div class="accept">↩️ <strong>Pago reembolsado.</strong> Si quieres reactivar tu pedido, escríbenos por WhatsApp.</div>';
   if (aprobado && (p.pagoConcepto === 'total' || p.pagoConcepto === 'saldo'))
     return '<div class="accept">✅ <strong>Pago completo recibido.</strong> Gracias, tu pedido está pagado.</div>';
   if (aprobado && p.pagoConcepto === 'anticipo')
@@ -121,7 +123,7 @@ function pintar(p, esDemo) {
     '<button class="btn ghost no-print" onclick="window.print()">Descargar / imprimir resumen en PDF</button></section>' +
 
     '<section class="card no-print"><h2>' + (p.pagoEstado==='approved'&&p.pagoConcepto==='anticipo' ? 'Pago de tu saldo' : (p.pagoEstado==='approved' ? 'Pago de tu pedido' : 'Pago de tu anticipo')) + '</h2>' +
-    (p.pagoEstado==='approved'&&(p.pagoConcepto==='total'||p.pagoConcepto==='saldo') ? '' : '<p class="note"><strong>● Transferencia SPEI — recomendada.</strong> Desde tu banca en línea, sin comisión. Monto exacto: <strong>' + fmt(p.pagoEstado==='approved'&&p.pagoConcepto==='anticipo' ? p.saldo : p.anticipo) + '</strong></p>') +
+    ((p.pagoEstado==='approved'&&(p.pagoConcepto==='total'||p.pagoConcepto==='saldo'))||['refunded','cancelled','charged_back'].includes(p.pagoEstado) ? '' : '<p class="note"><strong>● Transferencia SPEI — recomendada.</strong> Desde tu banca en línea, sin comisión. Monto exacto: <strong>' + fmt(p.pagoEstado==='approved'&&p.pagoConcepto==='anticipo' ? p.saldo : p.anticipo) + '</strong></p>') +
     '<div class="clabe" id="clabe" aria-label="CLABE oculta">•••• •••• •••• ••••</div>' +
     '<button class="btn primary" id="copiar">Copiar CLABE</button>' +
     '<button class="btn ghost" id="mostrar">Mostrar CLABE</button>' +
