@@ -44,6 +44,21 @@ const fecha = v => {
   return isNaN(d) ? esc(v) : d.toLocaleDateString('es-MX', {day:'numeric', month:'long', year:'numeric'});
 };
 
+async function pagarExacto(concepto, boton) {
+  const q = new URLSearchParams(location.search);
+  boton.disabled = true; boton.textContent = 'Abriendo Mercado Pago…';
+  try {
+    const r = await fetch(API_URL + '?accion=pagar&concepto=' + encodeURIComponent(concepto) + '&folio=' + encodeURIComponent(q.get('folio') || '') + '&clave=' + encodeURIComponent(q.get('clave') || ''));
+    const d = await r.json();
+    if (d.ok && d.initPoint) { location.href = d.initPoint; return; }
+  } catch (e) {}
+  boton.disabled = false; boton.textContent = 'Pedir enlace de pago por WhatsApp';
+  boton.onclick = () => location.href = 'https://wa.me/523221914391?text=' + encodeURIComponent('Hola, quiero pagar con tarjeta mi pedido folio ' + (q.get('folio') || '') + '. ¿Me envías mi enlace de pago exacto?');
+}
+function conectarPagos() {
+  document.querySelectorAll('[data-pago]').forEach(b => b.onclick = () => pagarExacto(b.dataset.pago, b));
+}
+
 function noValido() {
   document.getElementById('app').innerHTML =
     '<h1>Enlace no válido</h1>' +
@@ -65,13 +80,10 @@ function pintar(p, esDemo) {
     extras.map(x => '<div class="row"><span>' + esc(x.nombre) + '</span><span class="v">+' + fmt(x.precio) + '</span></div>').join('');
   const waExacto = 'https://wa.me/523221914391?text=' + encodeURIComponent(
     'Hola, quiero pagar con tarjeta el anticipo de mi pedido folio ' + p.folio + ' por ' + fmt(p.anticipo) + '. ¿Me envías mi enlace de pago exacto?');
-  const tarjeta = p.mpTotal
-    ? '<p class="note">Con tarjeta puedes pagar el <strong>total de ' + fmt(p.total) + '</strong> en un solo pago con Mercado Pago. ' +
-      'Si prefieres pagar solo el anticipo de ' + fmt(p.anticipo) + ' con tarjeta, pídenos tu enlace exacto por WhatsApp.</p>' +
-      '<a class="btn mp" href="' + esc(p.mpTotal) + '">Pagar total ' + fmt(p.total) + ' con tarjeta / Mercado Pago</a>' +
-      '<a class="btn wa" href="' + waExacto + '">Pedir enlace de anticipo por WhatsApp</a>'
-    : '<p class="note">Para pagar tu anticipo de <strong>' + fmt(p.anticipo) + '</strong> con tarjeta, pídenos tu enlace exacto por WhatsApp y te lo enviamos para ese monto.</p>' +
-      '<a class="btn wa" href="' + waExacto + '">Pedir enlace de pago por WhatsApp</a>';
+  const tarjeta =
+    '<p class="note">Con tarjeta puedes pagar tu <strong>anticipo exacto de ' + fmt(p.anticipo) + '</strong> o el <strong>total de ' + fmt(p.total) + '</strong> con Mercado Pago.</p>' +
+    '<button class="btn mp" data-pago="anticipo">Pagar anticipo ' + fmt(p.anticipo) + ' con tarjeta / Mercado Pago</button>' +
+    '<button class="btn ghost" data-pago="total">Pagar total ' + fmt(p.total) + ' con tarjeta / Mercado Pago</button>';
 
   document.getElementById('app').innerHTML =
     (esDemo ? '<span class="badge">PRUEBA · DATOS FICTICIOS</span>' : '<span class="badge">ENLACE PRIVADO DE TU PEDIDO</span>') +
@@ -121,6 +133,7 @@ function pintar(p, esDemo) {
     c.textContent = mostrar ? CLABE : '•••• •••• •••• ••••';
     this.textContent = mostrar ? 'Ocultar CLABE' : 'Mostrar CLABE';
   };
+  conectarPagos();
 }
 
 function pintarCancion(p, esDemo) {
@@ -153,7 +166,7 @@ function pintarCancion(p, esDemo) {
     '<button class="btn ghost" id="mostrar">Mostrar CLABE</button>' +
     '<p class="note">Envía tu comprobante por WhatsApp 322-191-43-91 indicando tu folio ' + esc(p.folio) + '.</p>' +
     '<p class="note"><strong>○ Tarjeta / Mercado Pago</strong></p>' +
-    '<a class="btn mp" href="' + esc(p.mpTotal) + '">Pagar ' + fmt(p.total) + ' con tarjeta / Mercado Pago</a>' +
+    '<button class="btn mp" data-pago="total">Pagar ' + fmt(p.total) + ' con tarjeta / Mercado Pago</button>' +
     '<a class="btn wa" href="https://wa.me/523221914391?text=' + encodeURIComponent('Hola, tengo una duda de mi pedido folio ' + p.folio) + '">Dudas por WhatsApp</a></section>' +
     pie();
   document.getElementById('copiar').onclick = function () {
@@ -165,6 +178,7 @@ function pintarCancion(p, esDemo) {
     c.textContent = mostrar ? CLABE : '•••• •••• •••• ••••';
     this.textContent = mostrar ? 'Ocultar CLABE' : 'Mostrar CLABE';
   };
+  conectarPagos();
 }
 
 function pintarJingle(p, esDemo) {
@@ -185,7 +199,9 @@ function pintarJingle(p, esDemo) {
     '<section class="card"><h2>Contrato y aceptación</h2><div class="accept">✅ Aceptaste el <strong>aviso de privacidad</strong> y el <strong>contrato de audio</strong> el ' + fecha(p.aceptacion) + ' al enviar tu formulario.</div>' +
     '<a class="btn ghost" href="https://ejemplos.myownmusicandgifts.com/contrato-audio.html">Ver contrato completo</a>' +
     '<button class="btn ghost no-print" onclick="window.print()">Descargar / imprimir resumen en PDF</button>' +
+    (p.total ? '<button class="btn mp" data-pago="anticipo">Pagar anticipo ' + fmt(p.anticipo) + ' con tarjeta / Mercado Pago</button><button class="btn ghost" data-pago="total">Pagar total ' + fmt(p.total) + ' con tarjeta / Mercado Pago</button>' : '') +
     '<a class="btn wa" href="https://wa.me/523221914391?text=' + encodeURIComponent('Hola, tengo una duda de mi pedido folio ' + p.folio) + '">Dudas por WhatsApp</a></section>' + pie();
+  conectarPagos();
 }
 
 async function iniciar() {
