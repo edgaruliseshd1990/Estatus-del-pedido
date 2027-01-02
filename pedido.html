@@ -120,8 +120,8 @@ function pintar(p, esDemo) {
     '<a class="btn ghost" href="https://ejemplos.myownmusicandgifts.com/contrato-invitaciones.html">Ver contrato completo</a>' +
     '<button class="btn ghost no-print" onclick="window.print()">Descargar / imprimir resumen en PDF</button></section>' +
 
-    '<section class="card no-print"><h2>Pago de tu anticipo</h2>' +
-    '<p class="note"><strong>● Transferencia SPEI — recomendada.</strong> Desde tu banca en línea, sin comisión. Monto exacto: <strong>' + fmt(p.anticipo) + '</strong></p>' +
+    '<section class="card no-print"><h2>' + (p.pagoEstado==='approved'&&p.pagoConcepto==='anticipo' ? 'Pago de tu saldo' : (p.pagoEstado==='approved' ? 'Pago de tu pedido' : 'Pago de tu anticipo')) + '</h2>' +
+    (p.pagoEstado==='approved'&&(p.pagoConcepto==='total'||p.pagoConcepto==='saldo') ? '' : '<p class="note"><strong>● Transferencia SPEI — recomendada.</strong> Desde tu banca en línea, sin comisión. Monto exacto: <strong>' + fmt(p.pagoEstado==='approved'&&p.pagoConcepto==='anticipo' ? p.saldo : p.anticipo) + '</strong></p>') +
     '<div class="clabe" id="clabe" aria-label="CLABE oculta">•••• •••• •••• ••••</div>' +
     '<button class="btn primary" id="copiar">Copiar CLABE</button>' +
     '<button class="btn ghost" id="mostrar">Mostrar CLABE</button>' +
