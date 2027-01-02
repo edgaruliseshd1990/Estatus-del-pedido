@@ -76,8 +76,8 @@ function pintar(p, esDemo) {
     'Hola, quiero pagar con tarjeta el anticipo de mi pedido folio ' + p.folio + ' por ' + fmt(p.anticipo) + '. ¿Me envías mi enlace de pago exacto?');
   const tarjeta =
     '<p class="note">Con tarjeta puedes pagar tu <strong>anticipo exacto de ' + fmt(p.anticipo) + '</strong> o el <strong>total de ' + fmt(p.total) + '</strong> con Mercado Pago.</p>' +
-    '<button class="btn mp" data-pago="anticipo">Pagar anticipo ' + fmt(p.anticipo) + ' con tarjeta / Mercado Pago</button>' +
-    '<button class="btn ghost" data-pago="total">Pagar total ' + fmt(p.total) + ' con tarjeta / Mercado Pago</button>';
+    (p.mpAnticipo ? '<a class="btn mp" href="' + esc(p.mpAnticipo) + '">Pagar anticipo ' + fmt(p.anticipo) + ' con tarjeta / Mercado Pago</a>' : '<button class="btn mp" data-pago="anticipo">Pagar anticipo ' + fmt(p.anticipo) + ' con tarjeta / Mercado Pago</button>') +
+    (p.mpTotalExacto ? '<a class="btn ghost" href="' + esc(p.mpTotalExacto) + '">Pagar total ' + fmt(p.total) + ' con tarjeta / Mercado Pago</a>' : '<button class="btn ghost" data-pago="total">Pagar total ' + fmt(p.total) + ' con tarjeta / Mercado Pago</button>');
 
   document.getElementById('app').innerHTML =
     (esDemo ? '<span class="badge">PRUEBA · DATOS FICTICIOS</span>' : '<span class="badge">ENLACE PRIVADO DE TU PEDIDO</span>') +
@@ -160,7 +160,7 @@ function pintarCancion(p, esDemo) {
     '<button class="btn ghost" id="mostrar">Mostrar CLABE</button>' +
     '<p class="note">Envía tu comprobante por WhatsApp 322-191-43-91 indicando tu folio ' + esc(p.folio) + '.</p>' +
     '<p class="note"><strong>○ Tarjeta / Mercado Pago</strong></p>' +
-    '<button class="btn mp" data-pago="total">Pagar ' + fmt(p.total) + ' con tarjeta / Mercado Pago</button>' +
+    (p.mpTotalExacto ? '<a class="btn mp" href="' + esc(p.mpTotalExacto) + '">Pagar ' + fmt(p.total) + ' con tarjeta / Mercado Pago</a>' : '<button class="btn mp" data-pago="total">Pagar ' + fmt(p.total) + ' con tarjeta / Mercado Pago</button>') +
     '<a class="btn wa" href="https://wa.me/523221914391?text=' + encodeURIComponent('Hola, tengo una duda de mi pedido folio ' + p.folio) + '">Dudas por WhatsApp</a></section>' +
     pie();
   document.getElementById('copiar').onclick = function () {
@@ -193,7 +193,7 @@ function pintarJingle(p, esDemo) {
     '<section class="card"><h2>Contrato y aceptación</h2><div class="accept">✅ Aceptaste el <strong>aviso de privacidad</strong> y el <strong>contrato de audio</strong> el ' + fecha(p.aceptacion) + ' al enviar tu formulario.</div>' +
     '<a class="btn ghost" href="https://ejemplos.myownmusicandgifts.com/contrato-audio.html">Ver contrato completo</a>' +
     '<button class="btn ghost no-print" onclick="window.print()">Descargar / imprimir resumen en PDF</button>' +
-    (p.total ? '<button class="btn mp" data-pago="anticipo">Pagar anticipo ' + fmt(p.anticipo) + ' con tarjeta / Mercado Pago</button><button class="btn ghost" data-pago="total">Pagar total ' + fmt(p.total) + ' con tarjeta / Mercado Pago</button>' : '') +
+    (p.total ? ((p.mpAnticipo ? '<a class="btn mp" href="' + esc(p.mpAnticipo) + '">Pagar anticipo ' + fmt(p.anticipo) + ' con tarjeta / Mercado Pago</a>' : '<button class="btn mp" data-pago="anticipo">Pagar anticipo ' + fmt(p.anticipo) + ' con tarjeta / Mercado Pago</button>') + (p.mpTotalExacto ? '<a class="btn ghost" href="' + esc(p.mpTotalExacto) + '">Pagar total ' + fmt(p.total) + ' con tarjeta / Mercado Pago</a>' : '<button class="btn ghost" data-pago="total">Pagar total ' + fmt(p.total) + ' con tarjeta / Mercado Pago</button>')) : '') +
     '<a class="btn wa" href="https://wa.me/523221914391?text=' + encodeURIComponent('Hola, tengo una duda de mi pedido folio ' + p.folio) + '">Dudas por WhatsApp</a></section>' + pie();
   conectarPagos();
 }
