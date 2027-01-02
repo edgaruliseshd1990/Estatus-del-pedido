@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>Tu pedido — MyOwnMusic and Gifts</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#16052e;color:#fff}
@@ -46,8 +49,8 @@ const fecha = v => {
 
 function pagarExacto(concepto, boton) {
   const q = new URLSearchParams(location.search);
-  boton.disabled = true; boton.textContent = 'Abriendo Mercado Pago…';
-  location.href = API_URL + '?accion=pagar&redir=1&concepto=' + encodeURIComponent(concepto) + '&folio=' + encodeURIComponent(q.get('folio') || '') + '&clave=' + encodeURIComponent(q.get('clave') || '');
+  boton.textContent = 'Pedir enlace de pago por WhatsApp';
+  boton.onclick = () => location.href = 'https://wa.me/523221914391?text=' + encodeURIComponent('Hola, quiero pagar con tarjeta mi pedido folio ' + (q.get('folio') || '') + ' (' + concepto + '). ¿Me envías mi enlace de pago exacto?');
 }
 function conectarPagos() {
   document.querySelectorAll('[data-pago]').forEach(b => b.onclick = () => pagarExacto(b.dataset.pago, b));
