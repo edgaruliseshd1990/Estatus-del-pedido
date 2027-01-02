@@ -44,16 +44,10 @@ const fecha = v => {
   return isNaN(d) ? esc(v) : d.toLocaleDateString('es-MX', {day:'numeric', month:'long', year:'numeric'});
 };
 
-async function pagarExacto(concepto, boton) {
+function pagarExacto(concepto, boton) {
   const q = new URLSearchParams(location.search);
   boton.disabled = true; boton.textContent = 'Abriendo Mercado Pago…';
-  try {
-    const r = await fetch(API_URL + '?accion=pagar&concepto=' + encodeURIComponent(concepto) + '&folio=' + encodeURIComponent(q.get('folio') || '') + '&clave=' + encodeURIComponent(q.get('clave') || ''));
-    const d = await r.json();
-    if (d.ok && d.initPoint) { location.href = d.initPoint; return; }
-  } catch (e) {}
-  boton.disabled = false; boton.textContent = 'Pedir enlace de pago por WhatsApp';
-  boton.onclick = () => location.href = 'https://wa.me/523221914391?text=' + encodeURIComponent('Hola, quiero pagar con tarjeta mi pedido folio ' + (q.get('folio') || '') + '. ¿Me envías mi enlace de pago exacto?');
+  location.href = API_URL + '?accion=pagar&redir=1&concepto=' + encodeURIComponent(concepto) + '&folio=' + encodeURIComponent(q.get('folio') || '') + '&clave=' + encodeURIComponent(q.get('clave') || '');
 }
 function conectarPagos() {
   document.querySelectorAll('[data-pago]').forEach(b => b.onclick = () => pagarExacto(b.dataset.pago, b));
