@@ -35,7 +35,7 @@ footer a{color:#7ee7ff}
 </main>
 <script>
 // Al autorizar Edull los Apps Script, pegar aquí sus URL /exec.
-const API_URLS = { invitaciones: "https://script.google.com/macros/s/AKfycbwCyQw8aR5nqrWC-y2HKAjFlaeIBEMvLRU0Ml5H71FdILWynzdbQ3QSPuGvKkD0iB7F/exec", cancion: "https://script.google.com/macros/s/AKfycbw5ApbTYqxV8_W9rCfnGJDrD4Phf_NovHYnfJyGai0sbyeQe9zZlIDrdUSaLNgHChm5/exec" };
+const API_URL = "https://script.google.com/macros/s/AKfycbw5ApbTYqxV8_W9rCfnGJDrD4Phf_NovHYnfJyGai0sbyeQe9zZlIDrdUSaLNgHChm5/exec"; // coordinador único
 const CLABE = "722969070967413778";
 const fmt = n => '$' + Number(n).toLocaleString('es-MX') + ' MXN';
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -49,7 +49,7 @@ function noValido() {
     '<h1>Enlace no válido</h1>' +
     '<p class="sub">Este enlace privado no coincide con ningún pedido. Revisa que lo hayas abierto completo, tal como te lo enviamos por WhatsApp.</p>' +
     '<section class="card"><p class="note">¿Necesitas ayuda con tu pedido?</p>' +
-    '<a class="btn wa" href="https://wa.me/523221914391?text=' + encodeURIComponent('Hola, no puedo abrir el enlace privado de mi pedido de invitación.') + '">Escríbenos por WhatsApp</a></section>' +
+    '<a class="btn wa" href="https://wa.me/523221914391?text=' + encodeURIComponent('Hola, no puedo abrir el enlace privado de mi pedido.') + '">Escríbenos por WhatsApp</a></section>' +
     pie();
 }
 function pie() {
@@ -167,6 +167,27 @@ function pintarCancion(p, esDemo) {
   };
 }
 
+function pintarJingle(p, esDemo) {
+  const etapas = ['Recibido', 'En producción', 'Revisión', 'Lista'];
+  const etapa = Math.max(0, Math.min(3, parseInt(p.etapa, 10) || 0));
+  const titulo = p.tipo === 'spot' ? 'tu spot publicitario' : (p.tipo === 'jingle' ? 'tu jingle' : 'tu jingle o spot');
+  document.getElementById('app').innerHTML =
+    (esDemo ? '<span class="badge">PRUEBA · DATOS FICTICIOS</span>' : '<span class="badge">ENLACE PRIVADO DE TU PEDIDO</span>') +
+    '<h1>¡Hola! 🎵</h1><p class="sub">Este es el resumen privado de ' + titulo + ' con <strong>MyOwnMusic and Gifts</strong>.</p>' +
+    '<section class="card"><h2>Tu pedido</h2>' +
+    '<div class="row"><span class="k">Folio</span><span class="v">' + esc(p.folio) + '</span></div>' +
+    '<div class="row"><span class="k">Negocio</span><span class="v">' + esc(p.negocio || p.referencia) + '</span></div>' +
+    (p.whatsapp ? '<div class="row"><span class="k">Tu WhatsApp</span><span class="v">' + esc(p.whatsapp) + '</span></div>' : '') +
+    '<div class="row"><span>' + esc(p.producto) + '</span><span class="v total">' + (p.total ? fmt(p.total) : 'Por cotizar') + '</span></div>' +
+    '<p class="note">' + (p.total ? 'Anticipo 50%: <strong>' + fmt(p.anticipo) + '</strong>. Saldo contra entrega: <strong>' + fmt(p.saldo) + '</strong>.' : 'Te enviamos la cotización exacta por WhatsApp. Al aprobarla, el anticipo es del 50%.') + '</p></section>' +
+    '<section class="card"><h2>Estatus</h2><div class="steps">' + etapas.map((e,i)=>'<div class="'+(i<etapa?'done':i===etapa?'now':'')+'"><div class="dot">'+(i<etapa?'✓':i+1)+'</div>'+e+'</div>').join('') +
+    '</div><p class="note">Entrega estimada: <strong>' + esc(p.fechaEstimada || 'Te confirmamos la fecha por WhatsApp') + '</strong>.</p></section>' +
+    '<section class="card"><h2>Contrato y aceptación</h2><div class="accept">✅ Aceptaste el <strong>aviso de privacidad</strong> y el <strong>contrato de audio</strong> el ' + fecha(p.aceptacion) + ' al enviar tu formulario.</div>' +
+    '<a class="btn ghost" href="https://ejemplos.myownmusicandgifts.com/contrato-audio.html">Ver contrato completo</a>' +
+    '<button class="btn ghost no-print" onclick="window.print()">Descargar / imprimir resumen en PDF</button>' +
+    '<a class="btn wa" href="https://wa.me/523221914391?text=' + encodeURIComponent('Hola, tengo una duda de mi pedido folio ' + p.folio) + '">Dudas por WhatsApp</a></section>' + pie();
+}
+
 async function iniciar() {
   const q = new URLSearchParams(location.search);
   if (q.get('demo') === 'boda') {
@@ -202,13 +223,16 @@ async function iniciar() {
     return;
   }
   const folio = q.get('folio') || '', clave = q.get('clave') || '';
-  const esCancion = q.get('tipo') === 'cancion';
-  const api = esCancion ? API_URLS.cancion : API_URLS.invitaciones;
-  if (!api || !/^\d+$/.test(folio) || clave.length < 32) { noValido(); return; }
+  if (!/^\d+$/.test(folio) || clave.length < 32) { noValido(); return; }
   try {
-    const resp = await fetch(api + '?folio=' + encodeURIComponent(folio) + '&clave=' + encodeURIComponent(clave));
+    const resp = await fetch(API_URL + '?folio=' + encodeURIComponent(folio) + '&clave=' + encodeURIComponent(clave));
     const d = await resp.json();
-    if (d.ok) { esCancion ? pintarCancion(d, false) : pintar(d, false); return; }
+    if (d.ok) {
+      if (d.tipo === 'cancion') pintarCancion(d, false);
+      else if (d.tipo === 'jingle' || d.tipo === 'spot' || d.tipo === 'jingle_spot') pintarJingle(d, false);
+      else pintar(d, false);
+      return;
+    }
   } catch (e) {}
   noValido();
 }
